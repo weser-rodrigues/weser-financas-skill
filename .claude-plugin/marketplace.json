@@ -1,0 +1,7 @@
+{
+  "name": "weser-financas-loja",
+  "owner": { "name": "Weser Finanças" },
+  "plugins": [
+    { "name": "weser-financas", "source": "./", "description": "Assistente de finanças pessoais: monta a sua planilha e anota gastos, receitas, cartão e parcelas conversando." }
+  ]
+}

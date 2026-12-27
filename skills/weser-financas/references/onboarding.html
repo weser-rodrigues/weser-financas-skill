@@ -1,0 +1,63 @@
+<h2 class="sr-only">Formulário rápido para montar as finanças: gastos do mês, dinheiro para guardar, renda e saldo</h2>
+<style>
+#wf{padding:1rem 0;color:var(--text-primary)}
+#wf .card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem}
+#wf h3{margin:0}
+#wf .g{font-size:14px;font-weight:500;margin:18px 0 8px}
+#wf .chips{display:flex;flex-wrap:wrap;gap:8px}
+#wf .chip{border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px}
+#wf .on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+#wf .row{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:4px 12px;align-items:center;border-top:0.5px solid var(--border);padding:10px 0;margin-top:10px}
+#wf .row+.row{margin-top:0}
+#wf .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px;align-items:end}
+#wf label,#wf .muted{font-size:13px;color:var(--text-secondary);margin:4px 0;display:block}
+#wf input,#wf select{width:100%;box-sizing:border-box;font-size:16px}
+#wf .err{font-size:13px;color:var(--text-danger);min-height:18px}
+#wf .nav,#wf .sum{display:flex;gap:8px;justify-content:space-between;align-items:center}
+#wf .sum{font-size:14px;padding:4px 0}
+</style>
+<div id="wf"><div class="card"><div id="wfb">Carregando o formulário...</div></div></div>
+<script>
+(function(){
+const G=[['Contas fixas','Fixa',['Aluguel','Financiamento','Condomínio','Luz','Água','Gás','Internet','Celular','Plano de saúde','Escola','Academia','Streaming']],['Dia a dia','Variável',['Mercado','Combustível','Transporte','Farmácia','Cuidados pessoais','Roupas','Pet']],['Lazer','Lazer',['Restaurantes','Delivery','Passeios','Bares e festas','Cinema e shows','Hobbies']]];
+const S={o:{},r:{},i:{},q:'fixo',dia:'',renda:'',conta:'',c:[]},B=document.getElementById('wfb');let e=0,id=0;
+const num=s=>{s=String(s||'').trim();const g=s[0]==='-';s=s.replace(/[^\d.,]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s)||0;return g?-n:n};
+const br=n=>(n<0?'- ':'')+'R$ '+(Math.round(Math.abs(n)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const h=(t,p,...k)=>{const x=document.createElement(t);for(const a in p||{}){if(a.slice(0,2)==='on')x[a]=p[a];else if(a==='class')x.className=p[a];else x.setAttribute(a,p[a])}k.flat().forEach(c=>c!=null&&x.append(c));return x};
+const mil=(x,ev)=>{let v=x.value,p=x.selectionStart==null?v.length:x.selectionStart;if(ev&&ev.data==='.'&&!v.includes(','))v=v.slice(0,p-1)+','+v.slice(p);else if(ev&&ev.inputType==='insertFromPaste'&&!v.includes(','))v=v.replace(/\.(\d{1,2})$/,',$1');
+const g=v.trim()[0]==='-'?'-':'',dir=v.slice(p).replace(/[^\d,]/g,'').length;v=v.replace(/[^\d,]/g,'');let [a,...d]=v.split(',');d=d.join('');if(d.length>2){a+=d;d=null}else if(!v.includes(','))d=null;a=a.replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+$)/g,'.');
+x.value=g+a+(d==null?'':(a?'':'0')+','+d);if(document.activeElement===x){let c=x.value.length,n=dir;while(n>0&&c>0){c--;if(/[\d,]/.test(x.value[c]))n--}x.setSelectionRange(c,c)}};
+const inp=(o,k,ph,a,mode,dep,din)=>{const x=h('input',{type:'text',inputmode:mode||'decimal',placeholder:ph||'',autocomplete:'off',...a});x.value=o[k]||'';x.oninput=ev=>{if(din||(mode||'decimal')==='decimal')mil(x,ev);o[k]=x.value;E.textContent='';if(dep)dep()};return x};
+const campo=(r,o,k,ph,mode,dep,din)=>{const i='wf'+(++id);return h('div',{},h('label',{for:i},r),inp(o,k,ph,{id:i},mode,dep,din))};
+const E=h('div',{class:'err','aria-live':'polite'}),T=h('p',{class:'muted','aria-live':'polite'});
+const de=t=>Object.keys(S.o).filter(n=>S.o[n].t===t),tot=t=>de(t).reduce((a,n)=>a+num(S.o[n].v),0);
+const rv=()=>{const m=num(S.r.meta);return m>0?Math.max(0,Math.min(num(S.r.v),m-num(S.r.tem))):num(S.r.v)};
+const sobra=()=>num(S.renda)-tot('Fixa')-tot('Variável')-tot('Lazer')-rv()-num(S.i.v);
+const plano=()=>{const v=tot('Fixa')+tot('Variável')+tot('Lazer');T.textContent=v?'Até aqui: '+br(v)+' por mês':''};
+const linha=n=>h('div',{class:'row'},h('span',{style:'font-weight:500'},n),inp(S.o[n],'v',S.o[n].t==='Fixa'?'Valor':'Limite',{'aria-label':(S.o[n].t==='Fixa'?'Valor de ':'Limite de ')+n},'decimal',plano));
+function escolhe(g,t){const [,d,l]=G[g],box=h('div',{}),pinta=()=>box.replaceChildren(...Object.keys(S.o).filter(n=>S.o[n].g===g).map(linha)),cs=h('div',{class:'chips'}),chip=n=>{const b=h('button',{type:'button',onclick:()=>{if(S.o[n])delete S.o[n];else S.o[n]={t:d,g};m();pinta();plano();bt();E.textContent=''}}),m=()=>{const s=!!S.o[n];b.className='chip'+(s?' on':'');b.setAttribute('aria-pressed',String(s));b.textContent=(s?'✓ ':'+ ')+n};m();return b};
+const nomes=()=>[...new Set([...l,...Object.keys(S.o).filter(n=>S.o[n].g===g)])];cs.append(...nomes().map(chip));pinta();
+const outra=h('button',{type:'button',class:'chip',onclick:()=>{const i=h('input',{type:'text','aria-label':'Nome da categoria',placeholder:'Escreva e toque em ok',style:'flex:1;min-width:0'}),ok=()=>{const n=i.value.trim().replace(/[;|:\n]/g,' ').slice(0,40);if(!n){E.textContent='Escreva o nome antes de tocar em ok.';return}if(!S.o[n])S.o[n]={t:d,g};go()};i.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();ok()}};const w=h('div',{style:'display:flex;gap:8px;width:100%'},i,h('button',{type:'button',onclick:ok},'ok'));outra.replaceWith(w);i.focus()}},'+ Outra');cs.append(outra);
+return[t?h('div',{class:'g'},t):null,cs,box]}
+const bt=()=>{const b=document.getElementById('wfn');if(b)b.textContent=e===1&&!Object.keys(S.o).some(n=>S.o[n].g>0)?'Pular':'Continuar'};
+function fixas(){return[h('h3',{},'Suas contas fixas'),h('p',{class:'muted',style:'margin-bottom:12px'},'São as contas que você paga todo mês. O valor pode mudar um pouco, como na água e na luz. Nesse caso, coloque uma média.'),...escolhe(0),T]}
+function limites(){return[h('h3',{},'Agora, os gastos variáveis'),h('p',{class:'muted'},'São os que mudam de um mês para o outro, como mercado e lazer. Preencha só as categorias em que você quer colocar um limite de gasto por mês. As outras eu organizo conforme você for me contando.'),...escolhe(1,'Dia a dia'),...escolhe(2,'Lazer'),T]}
+function guardar(){const c=h('p',{class:'muted','aria-live':'polite'}),up=()=>{const m=num(S.r.meta),t=num(S.r.tem),v=num(S.r.v),k=v>0?Math.ceil((m-t)/v):0;c.textContent=m>0&&t>=m?'Você já chegou no valor. Não precisa guardar aqui enquanto não usar.':m>0&&k?'Você chega lá em cerca de '+k+(k===1?' mês.':' meses.'):''};up();
+return[h('h3',{},'O que você guarda?'),h('p',{class:'muted'},'Se ainda não guarda nada, é só continuar.'),h('div',{class:'g'},'Reserva de emergência'),h('p',{class:'muted'},'Para imprevistos. Uma referência comum é ter de 3 a 6 meses do que você gasta por mês.'),h('div',{class:'f'},campo('Quanto já tem?',S.r,'tem','0','',up),campo('Quanto quer ter?',S.r,'meta','0','',up),campo('Quanto guarda por mês?',S.r,'v','0','',up)),c,
+h('div',{class:'g'},'Investimento'),h('div',{class:'f'},campo('Quanto já tem investido?',S.i,'tem','0'),campo('Quanto investe por mês?',S.i,'v','0'))]}
+function fim(){const R=h('div',{'aria-live':'polite'}),ln=(a,v,f)=>h('div',{class:'sum',style:f?'border-top:0.5px solid var(--border);font-weight:500;margin-top:6px;padding-top:8px':''},h('span',{},a),h('span',{style:'white-space:nowrap'},v));
+const up=()=>{const r=num(S.renda);if(r<=0){R.replaceChildren();return}const pc=v=>br(v)+' ('+(Math.round(v/r*1000)/10).toLocaleString('pt-BR')+'%)',s=sobra();
+R.replaceChildren(h('div',{class:'g'},'Seu mês'),h('div',{class:'sum',style:'background:var(--bg-success);color:var(--text-success);border-radius:var(--radius);padding:10px 12px;font-weight:500;margin-bottom:6px'},h('span',{},'Entra'),h('span',{},br(r))),...[['Contas fixas',tot('Fixa')],['Limites do dia a dia',tot('Variável')],['Limites de lazer',tot('Lazer')],['Reserva de emergência',rv()],['Investimento',num(S.i.v)]].filter(a=>a[1]).map(a=>ln(a[0],pc(a[1]))),ln(s<0?'Falta':'Sobra',br(Math.abs(s)),1),h('p',{class:'muted'},s>=0?'É com a sobra que você paga os gastos que ficaram sem limite.':'Dá para montar assim e ajustar depois, conversando.'))};
+const dia=h('div',{}),pd=()=>dia.replaceChildren(...(S.q==='fixo'?[campo('Qual dia?',S,'dia','Ex.: 10','numeric')]:S.q==='util'?[campo('Qual dia útil?',S,'dia','Ex.: 5','numeric')]:[]));pd();
+const i='wf'+(++id),q=h('select',{id:i,onchange:()=>{S.q=q.value;S.dia='';pd()}},[['fixo','Dia fixo do mês'],['util','Dia útil do mês'],['ultimo','Último dia útil'],['varia','Varia']].map(a=>h('option',{value:a[0]},a[1])));q.value=S.q;up();
+return[h('h3',{},'Para fechar, o que entra'),h('div',{style:'margin-top:8px'},campo('Quanto entra por mês, já com descontos?',S,'renda','Ex.: 5.000','',up)),h('div',{class:'f'},h('div',{},h('label',{for:i},'Quando recebe?'),q),dia),h('div',{style:'margin-top:8px'},campo('Quanto tem nas contas hoje?',S,'conta','Ex.: 1.200','text',null,1)),h('p',{class:'muted'},'Some as contas do dia a dia, sem reserva, investimentos e limite do banco.'),
+h('div',{class:'g'},'Usa cartão de crédito?'),...S.c.map((c,k)=>h('div',{style:'border-top:0.5px solid var(--border);padding:8px 0'},h('div',{class:'f'},campo('Apelido',c,'n','Cartão azul','text'),campo('Fatura aberta hoje',c,'v','0'),campo('Dia que fecha',c,'f','Ex.: 3','numeric'),campo('Dia que vence',c,'d','Ex.: 10','numeric')),h('button',{type:'button',style:'margin-top:8px',onclick:()=>{S.c.splice(k,1);go()}},'Remover'))),
+h('button',{type:'button',onclick:()=>{S.c.push({});go()}},'+ Adicionar cartão'),R]}
+function texto(){const x=br,v=s=>String(s||'').trim()===''?'?':x(num(s)),d=String(S.dia).replace(/\D/g,''),rec=S.q==='varia'?'varia':S.q==='ultimo'?'último dia útil':!d?'?':S.q==='util'?d+'º dia útil':'dia '+d,l=t=>de(t).map(n=>n+(num(S.o[n].v)?(t==='Fixa'?' ':' limite ')+x(num(S.o[n].v)):t==='Fixa'?' ?':' sem limite')).join('; ')||'nada';
+return['Montagem das minhas finanças (primeira vez)','Despesas fixas: '+l('Fixa'),'Despesas variáveis: '+l('Variável'),'Lazer: '+l('Lazer'),'Reserva de emergência: já tem '+x(num(S.r.tem))+' | meta '+v(S.r.meta)+' | por mês '+v(S.r.v),'Investimento: já tem '+x(num(S.i.tem))+' | por mês '+v(S.i.v),'Renda: '+x(num(S.renda))+' | recebe: '+rec,'Nas contas hoje (sem reserva e investimentos): '+x(num(S.conta)),'Cartões: '+(S.c.map((c,i)=>((c.n||'').trim()||'Cartão '+(i+1))+' fecha '+(c.f||'?')+' vence '+(c.d||'?')+' fatura aberta '+x(num(c.v))).join('; ')||'nenhum')].join('\n')}
+function envia(ev){if(num(S.renda)<=0){E.textContent='Coloque quanto entra por mês.';return}if(String(S.conta).trim()===''){E.textContent='Coloque quanto tem nas contas hoje. Se não tem nada, coloque 0.';return}
+const t=texto(),b=ev.target;b.disabled=true;try{sendPrompt(t);E.style.color='var(--text-success)';E.textContent='Enviado. A planilha está sendo montada na conversa.'}catch(z){b.disabled=false;E.textContent='Não consegui enviar. Copie o texto abaixo e cole na conversa.';const a=h('textarea',{rows:'8',style:'width:100%'});a.value=t;B.append(a)}}
+function go(){id=0;E.textContent='';E.style.color='';const c=[fixas,limites,guardar,fim][e]();
+B.replaceChildren(h('p',{class:'muted',style:'margin:0 0 6px'},(e+1)+' de 4'),...c.filter(Boolean),E,h('div',{class:'nav',style:'margin-top:8px'},e?h('button',{type:'button',onclick:()=>{e--;go()}},'Voltar'):h('span'),e<3?h('button',{type:'button',id:'wfn',onclick:()=>{e++;go();B.scrollIntoView({block:'start'})}},'Continuar'):h('button',{type:'button',onclick:envia},'Montar minha planilha ↗')));if(e<2)plano();bt()}
+go()})();
+</script>

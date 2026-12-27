@@ -1,0 +1,29 @@
+<h2 class="sr-only">Escolha a categoria dos gastos que ficaram em dúvida</h2>
+<style>
+#wc{padding:1rem 0;color:var(--text-primary)}
+#wc .card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem}
+#wc .row{border-top:0.5px solid var(--border);padding:12px 0}
+#wc .top{display:flex;justify-content:space-between;gap:12px;font-weight:500}
+#wc .muted{font-size:13px;color:var(--text-secondary);margin:2px 0 8px}
+#wc .chips{display:flex;flex-wrap:wrap;gap:8px}
+#wc .chips button{border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px}
+#wc .on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+#wc select,#wc input{width:100%;box-sizing:border-box;font-size:16px;margin-top:8px}
+#wc .err{font-size:13px;color:var(--text-danger);min-height:18px}
+</style>
+<div id="wc"><div class="card"><div id="wcb">Carregando...</div></div></div>
+<script>
+(function(){
+const ITENS=[{"nome":"MP*CASA SILVA","valor":89.9,"quando":"12/12","sugestoes":["Casa","Mercado","Restaurantes"]}];
+const CATEGORIAS=["Mercado","Transporte","Saúde","Casa","Eletrônicos","Roupas","Diversos","Restaurantes","Passeios","Lazer","Presentes"];
+const B=document.getElementById('wcb'),br=n=>(n<0?'- ':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const h=(t,p,...k)=>{const x=document.createElement(t);for(const a in p||{}){if(a.slice(0,2)==='on')x[a]=p[a];else if(a==='class')x.className=p[a];else x.setAttribute(a,p[a])}k.flat().forEach(c=>c!=null&&x.append(c));return x};
+const E=h('div',{class:'err','aria-live':'polite'}),R=ITENS.map(i=>({i,c:i.sugestoes[0],outra:0,nova:''}));
+function linha(r){const extra=h('div',{}),bs=[...r.i.sugestoes,'Outra'].map((n,k)=>{const o=k===r.i.sugestoes.length,b=h('button',{type:'button',onclick:()=>{r.outra=o;r.c=o?'':n;r.nova='';E.textContent='';pinta();abre()}},n);b.k=o?null:n;return b});
+const pinta=()=>bs.forEach(b=>{const s=b.k===null?!!r.outra:!r.outra&&b.k===r.c;b.className=s?'on':'';b.setAttribute('aria-pressed',String(s))});
+const abre=()=>{if(!r.outra){extra.replaceChildren();return}const q=h('select',{'aria-label':'Categoria de '+r.i.nome},h('option',{value:''},'Escolha a categoria'),CATEGORIAS.filter(c=>!r.i.sugestoes.includes(c)).map(c=>h('option',{value:c},c)),h('option',{value:'+'},'Criar uma nova'));
+q.onchange=()=>{E.textContent='';r.c=q.value==='+'?'':q.value;r.nova='';if(extra.children[1])extra.children[1].remove();if(q.value==='+'){const t=h('input',{type:'text',placeholder:'Nome da categoria','aria-label':'Nova categoria de '+r.i.nome,maxlength:'40'});t.oninput=()=>{r.nova=r.c=t.value.trim();E.textContent=''};extra.append(t);t.focus()}};extra.replaceChildren(q)};
+pinta();return h('div',{class:'row'},h('div',{class:'top'},h('span',{},r.i.nome),h('span',{style:'white-space:nowrap'},br(r.i.valor))),h('p',{class:'muted'},r.i.quando),h('div',{class:'chips'},bs),extra)}
+const envia=ev=>{const f=R.find(r=>!r.c);if(f){E.textContent='Escolha a categoria de '+f.i.nome+'.';return}const t='Categorias dos gastos em dúvida\n'+R.map(r=>r.i.nome+' ('+r.i.quando+', '+br(r.i.valor)+'): '+r.c+(r.nova?' (nova)':'')).join('\n'),b=ev.target;b.disabled=true;try{sendPrompt(t);E.style.color='var(--text-success)';E.textContent='Enviado.'}catch(z){b.disabled=false;E.textContent='Não consegui enviar. Me conte por mensagem.'}};
+B.replaceChildren(h('h3',{style:'margin:0'},ITENS.length>1?'Onde esses gastos se encaixam?':'Onde esse gasto se encaixa?'),h('p',{class:'muted'},'Já marquei o que me pareceu certo. Troque só o que precisar.'),...R.map(linha),E,h('div',{style:'text-align:right'},h('button',{type:'button',onclick:envia},'Confirmar ↗')))})();
+</script>
